@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>mySleep – Sleep Log</title>
+<meta name="description" content="A free little sleep log. Note when you went to bed and when you woke up, see your average and your rhythm. No account, no watch, works offline, your data stays in your browser.">
+<style>
+  :root{--bg:#101820;--card:#182635;--card2:#1f3348;--text:#f2f5f7;--muted:#9fb3c8;--orange:#f59e0b;--teal:#14b8a6;--border:#2b435c;--danger:#ef4444}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+  header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:16px 20px;max-width:920px;margin:0 auto}
+  .brand{display:flex;align-items:center;gap:12px}
+  .logo{width:44px;height:44px;border-radius:10px;background:linear-gradient(135deg,var(--orange),var(--teal));display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800;color:#101820}
+  h1{font-size:24px;margin:0}.tagline{color:var(--muted);font-size:14px;margin:2px 0 0}
+  select,input{background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:9px 10px;font-size:15px;width:100%}
+  input[type="date"],input[type="time"]{color-scheme:dark}
+  main{max-width:920px;margin:0 auto;padding:0 20px 32px;display:grid;gap:16px}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px}
+  button{cursor:pointer;border:1px solid var(--border);background:var(--card2);color:var(--text);border-radius:10px;padding:10px 18px;font-size:16px}
+  button:hover{filter:brightness(1.15)}
+  button.primary{background:var(--teal);color:#06231f;font-weight:800;border-color:var(--teal)}
+  button.small{padding:5px 10px;font-size:14px}
+  button.danger{color:var(--danger)}
+  h2{font-size:18px;margin:0 0 12px}h3{font-size:15px;margin:18px 0 8px;color:var(--muted)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+  .grid label{font-size:13px;color:var(--muted);display:grid;gap:4px}
+  .wide{grid-column:span 2}
+  @media(max-width:640px){.wide{grid-column:span 1}}
+  .preview{font-size:16px;margin:14px 0 0}
+  .preview b{color:var(--teal);font-size:20px}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+  .stat{background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:14px}
+  .stat .label{color:var(--muted);font-size:13px}
+  .stat .value{font-size:24px;font-weight:800;margin-top:4px;font-variant-numeric:tabular-nums}
+  .stat .sub{color:var(--muted);font-size:13px;margin-top:2px}
+  .chart{display:grid;gap:6px;margin-top:8px}
+  .chart .crow{display:grid;grid-template-columns:92px 1fr 72px;gap:10px;align-items:center;font-size:13px;color:var(--muted)}
+  .track{position:relative;height:14px;background:var(--card2);border-radius:99px}
+  .track .fill{height:100%;border-radius:99px;background:var(--orange);min-width:0;transition:width .3s}
+  .track .fill.ok{background:linear-gradient(90deg,var(--teal),var(--orange))}
+  .track .goal{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--text);opacity:.85;border-radius:2px}
+  .chart .val{text-align:right;font-variant-numeric:tabular-nums;color:var(--text)}
+  ul.entries{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+  ul.entries li{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--card2);border-radius:8px;padding:8px 12px;font-size:15px}
+  .entry-main{min-width:0}
+  .entry-note{color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+  .dur{font-weight:800;color:var(--teal);white-space:nowrap;font-variant-numeric:tabular-nums}
+  .empty,.note{color:var(--muted);font-size:14px;line-height:1.5}
+  .data-row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+  .data-row label{font-size:13px;color:var(--muted);display:grid;gap:4px}
+  .data-row input{width:110px}
+  footer{max-width:920px;margin:0 auto;padding:0 20px 36px;color:var(--muted);font-size:14px;text-align:center;display:grid;gap:8px}
+  footer a{color:var(--orange)}
+  .msg{min-height:20px;text-align:center;color:var(--teal);font-size:14px}
+  .hidden{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><div class="logo">S</div>
+    <div><h1>mySleep</h1><p class="tagline" data-i18n="tagline"></p></div>
+  </div>
+  <select id="lang" aria-label="Language" style="width:auto">
+    <option value="en">English</option><option value="de">Deutsch</option><option value="es">Español</option>
+    <option value="fr">Français</option><option value="it">Italiano</option><option value="zh">中文</option>
+    <option value="hi">हिन्दी</option><option value="ru">Русский</option>
+  </select>
+</header>
+<main>
+  <section class="card">
+    <h2 data-i18n="addNight"></h2>
+    <div class="grid">
+      <label><span data-i18n="date"></span><input id="date" type="date"></label>
+      <label><span data-i18n="bed"></span><input id="bed" type="time" value="23:00"></label>
+      <label><span data-i18n="wake"></span><input id="wake" type="time" value="07:00"></label>
+      <label><span data-i18n="quality"></span>
+        <select id="quality">
+          <option value="">–</option><option value="1">1</option><option value="2">2</option>
+          <option value="3">3</option><option value="4">4</option><option value="5">5</option>
+        </select>
+      </label>
+      <label class="wide"><span data-i18n="note"></span><input id="note" type="text" maxlength="120"></label>
+    </div>
+    <p class="note" data-i18n="dateHint"></p>
+    <p class="preview"><span data-i18n="duration"></span>: <b id="preview">–</b></p>
+    <p><button id="addBtn" class="primary" data-i18n="add"></button></p>
+    <p class="msg" id="msg"></p>
+  </section>
+
+  <section class="card">
+    <h2 data-i18n="overview"></h2>
+    <div class="stats">
+      <div class="stat"><div class="label" data-i18n="avg7"></div><div class="value" id="avg7">–</div><div class="sub" id="avg7sub"></div></div>
+      <div class="stat"><div class="label" data-i18n="avg30"></div><div class="value" id="avg30">–</div><div class="sub" id="avg30sub"></div></div>
+      <div class="stat"><div class="label" data-i18n="rhythmBed"></div><div class="value" id="rhythmBed">–</div><div class="sub" data-i18n="rhythmHint"></div></div>
+      <div class="stat"><div class="label" data-i18n="rhythmWake"></div><div class="value" id="rhythmWake">–</div><div class="sub" data-i18n="rhythmHint"></div></div>
+    </div>
+    <h3><span data-i18n="last14"></span> · <span id="goalLabel"></span></h3>
+    <div class="chart" id="chart"></div>
+    <p class="empty hidden" id="chartEmpty" data-i18n="noEntries"></p>
+  </section>
+
+  <section class="card">
+    <h2 data-i18n="entries"></h2>
+    <ul class="entries" id="entries"></ul>
+    <p class="empty" id="entriesEmpty" data-i18n="noEntries"></p>
+  </section>
+
+  <section class="card">
+    <h2 data-i18n="settings"></h2>
+    <div class="data-row">
+      <label><span data-i18n="goalHours"></span><input id="goal" type="number" min="1" max="16" step="0.5"></label>
+      <button id="goalBtn" data-i18n="save"></button>
+    </div>
+    <h3 data-i18n="yourData"></h3>
+    <p class="note" data-i18n="dataHint"></p>
+    <div class="data-row">
+      <button id="exportBtn" data-i18n="export"></button>
+      <button id="importBtn" data-i18n="import"></button>
+      <input id="importFile" type="file" accept="application/json" class="hidden">
+    </div>
+  </section>
+  <p class="note" data-i18n="disclaimer"></p>
+</main>
+<footer>
+  <div>mySleep · Every-Soft · MIT License</div>
+  <div><span data-i18n="donate"></span> <a href="https://www.paypal.me/MLehnen611" target="_blank" rel="noopener">paypal.me/MLehnen611</a></div>
+</footer>
+<script>
+"use strict";
+const I18N={
+en:{tagline:"Sleep log – just the essentials, no fuss.",addNight:"Log a night",date:"Date",bed:"Went to bed",wake:"Woke up",quality:"Quality (1–5, optional)",note:"Note (optional)",dateHint:"Date = the morning you woke up. Times across midnight are handled automatically.",duration:"Sleep duration",add:"Add",overview:"Overview",avg7:"Ø last 7 days",avg30:"Ø last 30 days",rhythmBed:"Usually in bed",rhythmWake:"Usually awake",rhythmHint:"average, last 30 days",last14:"Last 14 days",goal:"goal",noEntries:"Nothing logged yet. Add your first night above.",entries:"Entries",settings:"Settings",goalHours:"Goal (hours)",save:"Save",yourData:"Your data",dataHint:"Everything stays in your browser (localStorage). Export a backup or import one.",export:"Export JSON",import:"Import JSON",disclaimer:"Note: mySleep is just a simple logbook – no watch, no tracking, no medical statements.",donate:"Free tool. If it helps you, a small donation is welcome:",added:"Added.",saved:"Saved.",imported:"Imported.",invalid:"Please enter a date and both times.",invalidDuration:"Bed and wake-up time are the same – please check.",nights:"nights",night:"night",h:"h",min:"min",delete:"Delete",confirmDelete:"Delete this entry?",importError:"That file could not be imported.",notePlaceholder:"e.g. restless, dreamt a lot …"},
+de:{tagline:"Schlaf-Logbuch – nur das Wesentliche, kein Schnickschnack.",addNight:"Nacht eintragen",date:"Datum",bed:"Zu Bett gegangen",wake:"Aufgewacht",quality:"Qualität (1–5, optional)",note:"Notiz (optional)",dateHint:"Datum = der Morgen, an dem du aufgewacht bist. Zeiten über Mitternacht werden automatisch berechnet.",duration:"Schlafdauer",add:"Hinzufügen",overview:"Überblick",avg7:"Ø letzte 7 Tage",avg30:"Ø letzte 30 Tage",rhythmBed:"Meist im Bett",rhythmWake:"Meist wach",rhythmHint:"Durchschnitt, letzte 30 Tage",last14:"Letzte 14 Tage",goal:"Ziel",noEntries:"Noch nichts eingetragen. Trage oben deine erste Nacht ein.",entries:"Einträge",settings:"Einstellungen",goalHours:"Ziel (Stunden)",save:"Speichern",yourData:"Deine Daten",dataHint:"Alles bleibt in deinem Browser (localStorage). Exportiere eine Sicherung oder importiere eine.",export:"JSON exportieren",import:"JSON importieren",disclaimer:"Hinweis: mySleep ist nur ein einfaches Logbuch – keine Uhr, kein Tracking, keine medizinischen Aussagen.",donate:"Kostenloses Tool. Wenn es dir hilft, freue ich mich über eine kleine Spende:",added:"Hinzugefügt.",saved:"Gespeichert.",imported:"Importiert.",invalid:"Bitte Datum und beide Zeiten eintragen.",invalidDuration:"Zubettgeh- und Aufwachzeit sind gleich – bitte prüfen.",nights:"Nächte",night:"Nacht",h:"Std.",min:"Min.",delete:"Löschen",confirmDelete:"Diesen Eintrag löschen?",importError:"Diese Datei konnte nicht importiert werden.",notePlaceholder:"z. B. unruhig, viel geträumt …"},
+es:{tagline:"Registro de sueño: solo lo esencial, sin complicaciones.",addNight:"Registrar una noche",date:"Fecha",bed:"Hora de acostarse",wake:"Hora de despertarse",quality:"Calidad (1–5, opcional)",note:"Nota (opcional)",dateHint:"Fecha = la mañana en que te despertaste. Las horas que cruzan la medianoche se calculan automáticamente.",duration:"Duración del sueño",add:"Añadir",overview:"Resumen",avg7:"Ø últimos 7 días",avg30:"Ø últimos 30 días",rhythmBed:"Normalmente en la cama",rhythmWake:"Normalmente despierto/a",rhythmHint:"promedio, últimos 30 días",last14:"Últimos 14 días",goal:"objetivo",noEntries:"Aún no hay registros. Añade tu primera noche arriba.",entries:"Registros",settings:"Ajustes",goalHours:"Objetivo (horas)",save:"Guardar",yourData:"Tus datos",dataHint:"Todo permanece en tu navegador (localStorage). Exporta una copia o importa una.",export:"Exportar JSON",import:"Importar JSON",disclaimer:"Nota: mySleep es solo un registro sencillo: sin reloj, sin seguimiento, sin afirmaciones médicas.",donate:"Herramienta gratuita. Si te ayuda, una pequeña donación es bienvenida:",added:"Añadido.",saved:"Guardado.",imported:"Importado.",invalid:"Introduce una fecha y ambas horas.",invalidDuration:"La hora de acostarse y de despertarse son iguales: compruébalo.",nights:"noches",night:"noche",h:"h",min:"min",delete:"Eliminar",confirmDelete:"¿Eliminar este registro?",importError:"No se pudo importar ese archivo.",notePlaceholder:"p. ej. inquieto, muchos sueños …"},
+fr:{tagline:"Journal de sommeil : l'essentiel, sans fioritures.",addNight:"Noter une nuit",date:"Date",bed:"Couché(e) à",wake:"Réveillé(e) à",quality:"Qualité (1–5, facultatif)",note:"Note (facultatif)",dateHint:"Date = le matin du réveil. Les horaires qui franchissent minuit sont calculés automatiquement.",duration:"Durée de sommeil",add:"Ajouter",overview:"Aperçu",avg7:"Ø 7 derniers jours",avg30:"Ø 30 derniers jours",rhythmBed:"Habituellement au lit",rhythmWake:"Habituellement réveillé(e)",rhythmHint:"moyenne, 30 derniers jours",last14:"14 derniers jours",goal:"objectif",noEntries:"Rien d'enregistré pour le moment. Ajoute ta première nuit ci-dessus.",entries:"Entrées",settings:"Réglages",goalHours:"Objectif (heures)",save:"Enregistrer",yourData:"Tes données",dataHint:"Tout reste dans ton navigateur (localStorage). Exporte une sauvegarde ou importes-en une.",export:"Exporter JSON",import:"Importer JSON",disclaimer:"Note : mySleep est un simple journal – pas de montre, pas de suivi, aucune affirmation médicale.",donate:"Outil gratuit. S'il t'aide, un petit don est bienvenu :",added:"Ajouté.",saved:"Enregistré.",imported:"Importé.",invalid:"Saisis une date et les deux horaires.",invalidDuration:"L'heure de coucher et de réveil sont identiques – vérifie.",nights:"nuits",night:"nuit",h:"h",min:"min",delete:"Supprimer",confirmDelete:"Supprimer cette entrée ?",importError:"Ce fichier n'a pas pu être importé.",notePlaceholder:"p. ex. agité, beaucoup de rêves …"},
+it:{tagline:"Diario del sonno: solo l'essenziale, senza fronzoli.",addNight:"Registra una notte",date:"Data",bed:"Andato/a a letto",wake:"Svegliato/a",quality:"Qualità (1–5, facoltativo)",note:"Nota (facoltativo)",dateHint:"Data = la mattina del risveglio. Gli orari oltre mezzanotte sono calcolati automaticamente.",duration:"Durata del sonno",add:"Aggiungi",overview:"Panoramica",avg7:"Ø ultimi 7 giorni",avg30:"Ø ultimi 30 giorni",rhythmBed:"Di solito a letto",rhythmWake:"Di solito sveglio/a",rhythmHint:"media, ultimi 30 giorni",last14:"Ultimi 14 giorni",goal:"obiettivo",noEntries:"Ancora niente registrato. Aggiungi la tua prima notte qui sopra.",entries:"Voci",settings:"Impostazioni",goalHours:"Obiettivo (ore)",save:"Salva",yourData:"I tuoi dati",dataHint:"Tutto resta nel tuo browser (localStorage). Esporta un backup o importane uno.",export:"Esporta JSON",import:"Importa JSON",disclaimer:"Nota: mySleep è solo un semplice diario – niente orologio, niente tracciamento, nessuna affermazione medica.",donate:"Strumento gratuito. Se ti aiuta, una piccola donazione è benvenuta:",added:"Aggiunto.",saved:"Salvato.",imported:"Importato.",invalid:"Inserisci una data e entrambi gli orari.",invalidDuration:"Orario di letto e di risveglio sono uguali: controlla.",nights:"notti",night:"notte",h:"h",min:"min",delete:"Elimina",confirmDelete:"Eliminare questa voce?",importError:"Impossibile importare quel file.",notePlaceholder:"ad es. agitato, molti sogni …"},
+zh:{tagline:"睡眠记录——只记要点，不搞花哨。",addNight:"记录一晚",date:"日期",bed:"上床时间",wake:"起床时间",quality:"质量（1–5，可选）",note:"备注（可选）",dateHint:"日期 = 你醒来的那个早上。跨午夜的时间会自动计算。",duration:"睡眠时长",add:"添加",overview:"概览",avg7:"Ø 最近7天",avg30:"Ø 最近30天",rhythmBed:"通常上床",rhythmWake:"通常醒来",rhythmHint:"平均值，最近30天",last14:"最近14天",goal:"目标",noEntries:"还没有记录。在上方添加你的第一晚吧。",entries:"记录",settings:"设置",goalHours:"目标（小时）",save:"保存",yourData:"你的数据",dataHint:"所有数据都保存在你的浏览器中（localStorage）。可以导出备份或导入备份。",export:"导出 JSON",import:"导入 JSON",disclaimer:"注意：mySleep 只是一个简单的记录本——没有手表、没有追踪、没有医疗说法。",donate:"免费工具。如果它对你有帮助，欢迎小额捐赠：",added:"已添加。",saved:"已保存。",imported:"已导入。",invalid:"请输入日期和两个时间。",invalidDuration:"上床和起床时间相同——请检查。",nights:"晚",night:"晚",h:"小时",min:"分钟",delete:"删除",confirmDelete:"删除这条记录吗？",importError:"无法导入该文件。",notePlaceholder:"例如：睡得不安稳、做了很多梦…"},
+hi:{tagline:"नींद की डायरी – बस ज़रूरी बातें, कोई झंझट नहीं।",addNight:"एक रात दर्ज करें",date:"तारीख़",bed:"सोने गए",wake:"जागे",quality:"गुणवत्ता (1–5, वैकल्पिक)",note:"नोट (वैकल्पिक)",dateHint:"तारीख़ = वह सुबह जब आप जागे। आधी रात के पार के समय अपने आप गिने जाते हैं।",duration:"नींद की अवधि",add:"जोड़ें",overview:"झलक",avg7:"Ø पिछले 7 दिन",avg30:"Ø पिछले 30 दिन",rhythmBed:"आमतौर पर बिस्तर में",rhythmWake:"आमतौर पर जागे हुए",rhythmHint:"औसत, पिछले 30 दिन",last14:"पिछले 14 दिन",goal:"लक्ष्य",noEntries:"अभी कुछ दर्ज नहीं है। ऊपर अपनी पहली रात जोड़ें।",entries:"प्रविष्टियाँ",settings:"सेटिंग्स",goalHours:"लक्ष्य (घंटे)",save:"सहेजें",yourData:"आपका डेटा",dataHint:"सब कुछ आपके ब्राउज़र में रहता है (localStorage)। बैकअप निर्यात या आयात करें।",export:"JSON निर्यात करें",import:"JSON आयात करें",disclaimer:"नोट: mySleep बस एक साधारण डायरी है – कोई घड़ी नहीं, कोई ट्रैकिंग नहीं, कोई चिकित्सा दावा नहीं।",donate:"मुफ़्त टूल। अगर यह आपकी मदद करता है, तो छोटा दान स्वागत योग्य है:",added:"जोड़ा गया।",saved:"सहेजा गया।",imported:"आयात किया गया।",invalid:"कृपया तारीख़ और दोनों समय दर्ज करें।",invalidDuration:"सोने और जागने का समय एक ही है – कृपया जाँचें।",nights:"रातें",night:"रात",h:"घंटे",min:"मिनट",delete:"हटाएँ",confirmDelete:"यह प्रविष्टि हटाएँ?",importError:"वह फ़ाइल आयात नहीं हो सकी।",notePlaceholder:"जैसे बेचैन, बहुत सपने आए …"},
+ru:{tagline:"Дневник сна — только главное, ничего лишнего.",addNight:"Записать ночь",date:"Дата",bed:"Лёг/легла спать",wake:"Проснулся/проснулась",quality:"Качество (1–5, необязательно)",note:"Заметка (необязательно)",dateHint:"Дата = утро, когда вы проснулись. Время через полночь считается автоматически.",duration:"Продолжительность сна",add:"Добавить",overview:"Обзор",avg7:"Ø за 7 дней",avg30:"Ø за 30 дней",rhythmBed:"Обычно в постели",rhythmWake:"Обычно просыпаюсь",rhythmHint:"среднее за 30 дней",last14:"Последние 14 дней",goal:"цель",noEntries:"Пока ничего не записано. Добавьте первую ночь выше.",entries:"Записи",settings:"Настройки",goalHours:"Цель (часов)",save:"Сохранить",yourData:"Ваши данные",dataHint:"Всё остаётся в вашем браузере (localStorage). Экспортируйте резервную копию или импортируйте её.",export:"Экспорт JSON",import:"Импорт JSON",disclaimer:"Примечание: mySleep — это просто дневник: без часов, без трекинга и без медицинских утверждений.",donate:"Бесплатный инструмент. Если он помогает, небольшое пожертвование приветствуется:",added:"Добавлено.",saved:"Сохранено.",imported:"Импортировано.",invalid:"Введите дату и оба времени.",invalidDuration:"Время отхода ко сну и подъёма совпадают — проверьте.",nights:"ночей",night:"ночь",h:"ч",min:"мин",delete:"Удалить",confirmDelete:"Удалить эту запись?",importError:"Не удалось импортировать этот файл.",notePlaceholder:"напр. беспокойно, много снов …"}
+};
+const LOCALES={en:"en-GB",de:"de-DE",es:"es-ES",fr:"fr-FR",it:"it-IT",zh:"zh-CN",hi:"hi-IN",ru:"ru-RU"};
+const KEY="mysleep-v1";
+const $=id=>document.getElementById(id);
+function todayStr(d){d=d||new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function isDateStr(s){return typeof s==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&!isNaN(Date.parse(s+"T12:00:00"));}
+function isTimeStr(s){return typeof s==="string"&&/^([01]\d|2[0-3]):[0-5]\d$/.test(s);}
+function cleanEntry(e){
+  if(!e||!isDateStr(e.date)||!isTimeStr(e.bed)||!isTimeStr(e.wake))return null;
+  const q=Number(e.quality);
+  return {id:String(e.id||Date.now()+"-"+Math.random().toString(36).slice(2,8)),date:e.date,bed:e.bed,wake:e.wake,
+    quality:(q>=1&&q<=5)?Math.round(q):null,note:String(e.note||"").slice(0,120)};
+}
+function cleanState(s){
+  if(!s||typeof s!=="object")return null;
+  const entries=Array.isArray(s.entries)?s.entries.map(cleanEntry).filter(Boolean):[];
+  const goal=Number(s.goalHours);
+  return {lang:I18N[s.lang]?s.lang:"en",goalHours:(goal>=1&&goal<=16)?goal:8,entries:entries};
+}
+let state=load();
+function load(){
+  try{const s=cleanState(JSON.parse(localStorage.getItem(KEY)));if(s)return s;}catch(e){}
+  return {lang:"en",goalHours:8,entries:[]};
+}
+function save(){localStorage.setItem(KEY,JSON.stringify(state));}
+function t(k){return (I18N[state.lang]||I18N.en)[k]||I18N.en[k]||k;}
+function toMin(time){const p=time.split(":");return Number(p[0])*60+Number(p[1]);}
+// Duration across midnight: 23:00 -> 07:00 = 8 h; 01:00 -> 09:00 = 8 h.
+function durationMin(e){return (toMin(e.wake)-toMin(e.bed)+1440)%1440;}
+function fmtDur(min){
+  if(min==null||isNaN(min))return "–";
+  min=Math.round(min);
+  const h=Math.floor(min/60),m=min%60;
+  if(h===0)return m+" "+t("min");
+  return h+" "+t("h")+(m?" "+m+" "+t("min"):"");
+}
+function fmtClock(min){
+  if(min==null||isNaN(min))return "–";
+  min=((Math.round(min)%1440)+1440)%1440;
+  return String(Math.floor(min/60)).padStart(2,"0")+":"+String(min%60).padStart(2,"0");
+}
+function fmtDate(s){
+  return new Date(s+"T12:00:00").toLocaleDateString(LOCALES[state.lang]||"en-GB",{weekday:"short",day:"2-digit",month:"2-digit",year:"numeric"});
+}
+function fmtDateShort(s){
+  return new Date(s+"T12:00:00").toLocaleDateString(LOCALES[state.lang]||"en-GB",{weekday:"short",day:"2-digit",month:"2-digit"});
+}
+function addDays(s,n){const d=new Date(s+"T12:00:00");d.setDate(d.getDate()+n);return todayStr(d);}
+// Total sleep per wake-up date (several entries on one date are summed).
+function dailyTotals(){
+  const map={};
+  state.entries.forEach(e=>{map[e.date]=(map[e.date]||0)+durationMin(e);});
+  return map;
+}
+function avgLastDays(days){
+  const map=dailyTotals(),today=todayStr(),vals=[];
+  for(let i=0;i<days;i++){const d=addDays(today,-i);if(map[d]!=null)vals.push(map[d]);}
+  if(!vals.length)return null;
+  return {avg:vals.reduce((a,b)=>a+b,0)/vals.length,count:vals.length};
+}
+// Circular mean so 23:50 and 00:10 average to about 00:00, not noon.
+function avgClock(times){
+  if(!times.length)return null;
+  let x=0,y=0;
+  times.forEach(min=>{const a=min/1440*2*Math.PI;x+=Math.cos(a);y+=Math.sin(a);});
+  if(Math.abs(x)<1e-9&&Math.abs(y)<1e-9)return null;
+  let a=Math.atan2(y,x);if(a<0)a+=2*Math.PI;
+  return a/(2*Math.PI)*1440;
+}
+function rhythm(){
+  const from=addDays(todayStr(),-29);
+  const recent=state.entries.filter(e=>e.date>=from&&e.date<=todayStr());
+  return {bed:avgClock(recent.map(e=>toMin(e.bed))),wake:avgClock(recent.map(e=>toMin(e.wake)))};
+}
+function showMsg(text){$("msg").textContent=text||"";}
+function updatePreview(){
+  const bed=$("bed").value,wake=$("wake").value;
+  if(isTimeStr(bed)&&isTimeStr(wake)){
+    const d=durationMin({bed:bed,wake:wake});
+    $("preview").textContent=d?fmtDur(d):"–";
+  }else $("preview").textContent="–";
+}
+function render(){
+  document.documentElement.lang=state.lang;
+  document.querySelectorAll("[data-i18n]").forEach(el=>{el.textContent=t(el.dataset.i18n);});
+  $("lang").value=state.lang;
+  $("note").placeholder=t("notePlaceholder");
+  $("goal").value=state.goalHours;
+  $("goalLabel").textContent=t("goal")+": "+fmtDur(state.goalHours*60);
+  updatePreview();
+
+  const a7=avgLastDays(7),a30=avgLastDays(30),r=rhythm();
+  $("avg7").textContent=a7?fmtDur(a7.avg):"–";
+  $("avg30").textContent=a30?fmtDur(a30.avg):"–";
+  $("avg7sub").textContent=a7?a7.count+" "+(a7.count===1?t("night"):t("nights")):"";
+  $("avg30sub").textContent=a30?a30.count+" "+(a30.count===1?t("night"):t("nights")):"";
+  $("rhythmBed").textContent=fmtClock(r.bed);
+  $("rhythmWake").textContent=fmtClock(r.wake);
+
+  // Last 14 days as bars, with a goal marker.
+  const map=dailyTotals(),today=todayStr(),days=[];
+  for(let i=13;i>=0;i--){const d=addDays(today,-i);days.push({date:d,min:map[d]!=null?map[d]:null});}
+  const goalMin=state.goalHours*60;
+  const scale=Math.max(goalMin,...days.map(d=>d.min||0))*1.08;
+  const chart=$("chart");chart.innerHTML="";
+  days.forEach(d=>{
+    const row=document.createElement("div");row.className="crow";
+    const label=document.createElement("span");label.textContent=fmtDateShort(d.date);
+    const track=document.createElement("div");track.className="track";
+    const fill=document.createElement("div");fill.className="fill"+(d.min!=null&&d.min>=goalMin?" ok":"");
+    fill.style.width=(d.min?Math.min(100,d.min/scale*100):0)+"%";
+    const goal=document.createElement("div");goal.className="goal";
+    goal.style.left=Math.min(100,goalMin/scale*100)+"%";
+    track.append(fill,goal);
+    const val=document.createElement("span");val.className="val";val.textContent=d.min!=null?fmtDur(d.min):"–";
+    row.append(label,track,val);chart.appendChild(row);
+  });
+  $("chartEmpty").classList.toggle("hidden",state.entries.length>0);
+
+  const list=$("entries");list.innerHTML="";
+  const sorted=state.entries.slice().sort((a,b)=>b.date.localeCompare(a.date)||b.bed.localeCompare(a.bed));
+  sorted.forEach(e=>{
+    const li=document.createElement("li");
+    const main=document.createElement("div");main.className="entry-main";
+    const top=document.createElement("div");
+    top.textContent=fmtDate(e.date)+" · "+e.bed+" → "+e.wake+(e.quality?" · ★ "+e.quality+"/5":"");
+    main.appendChild(top);
+    if(e.note){const n=document.createElement("div");n.className="entry-note";n.textContent=e.note;main.appendChild(n);}
+    const dur=document.createElement("span");dur.className="dur";dur.textContent=fmtDur(durationMin(e));
+    const del=document.createElement("button");del.className="small danger";del.textContent="✕";
+    del.title=t("delete");del.setAttribute("aria-label",t("delete"));
+    del.addEventListener("click",()=>{
+      if(!confirm(t("confirmDelete")))return;
+      state.entries=state.entries.filter(x=>x.id!==e.id);save();render();
+    });
+    li.append(main,dur,del);list.appendChild(li);
+  });
+  $("entriesEmpty").classList.toggle("hidden",state.entries.length>0);
+}
+$("lang").addEventListener("change",e=>{state.lang=e.target.value;save();render();});
+["bed","wake"].forEach(id=>$(id).addEventListener("input",updatePreview));
+$("addBtn").addEventListener("click",()=>{
+  const entry=cleanEntry({date:$("date").value,bed:$("bed").value,wake:$("wake").value,
+    quality:$("quality").value,note:$("note").value.trim()});
+  if(!entry){showMsg(t("invalid"));return;}
+  if(durationMin(entry)===0){showMsg(t("invalidDuration"));return;}
+  state.entries.push(entry);save();
+  $("note").value="";$("quality").value="";
+  render();showMsg(t("added"));
+});
+$("goalBtn").addEventListener("click",()=>{
+  const goal=Number($("goal").value);
+  if(!(goal>=1&&goal<=16)){$("goal").value=state.goalHours;return;}
+  state.goalHours=goal;save();render();showMsg(t("saved"));
+});
+$("exportBtn").addEventListener("click",()=>{
+  const payload={app:"mySleep",version:1,exportedAt:new Date().toISOString(),data:state};
+  const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);a.download="mysleep-backup.json";a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+});
+$("importBtn").addEventListener("click",()=>$("importFile").click());
+$("importFile").addEventListener("change",e=>{
+  const file=e.target.files[0];e.target.value="";
+  if(!file)return;
+  file.text().then(text=>{
+    const parsed=JSON.parse(text);
+    const imported=cleanState(parsed&&parsed.data?parsed.data:parsed);
+    if(!imported)throw new Error("invalid");
+    state=imported;save();render();showMsg(t("imported"));
+  }).catch(()=>showMsg(t("importError")));
+});
+$("date").value=todayStr();
+render();
+</script>
+</body>
+</html>
